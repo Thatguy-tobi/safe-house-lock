@@ -1,0 +1,27 @@
+# Own hand photos: kept local, not published
+my_photos/
+
+# Datasets and archives (several GB; originals are on Kaggle / Google Drive)
+asl_alphabet_train/
+asl_alphabet_test/
+New data/
+*.zip
+
+# Downloaded Colab outputs and trained models
+outputs*/
+*.keras
+*.h5
+*.onnx
+
+# Front end: dependencies and build files
+node_modules/
+.next/
+*.tsbuildinfo
+
+# Local / temporary files
+.claude/settings.local.json
+.ipynb_checkpoints/
+__pycache__/
+~$*
+.DS_Store
+Thumbs.db
