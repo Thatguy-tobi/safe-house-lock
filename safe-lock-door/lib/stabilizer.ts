@@ -30,8 +30,15 @@ export class Stabilizer {
     return { accepted: null, candidate: key, progress: run / this.frames };
   }
 
+  /** Full reset: the next steady sign is accepted even if it equals the last one. */
   reset() {
     this.history = [];
     this.lastAccepted = null;
+  }
+
+  /** After a decision: forget the hold, but the sign still being held must change before it counts again. */
+  rearm(currentLabel: string | null) {
+    this.history = [];
+    this.lastAccepted = currentLabel;
   }
 }

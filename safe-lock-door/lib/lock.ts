@@ -57,7 +57,11 @@ export class SafeHouseLock {
       this.letters.pop();
       return { kind: 'deleted', message: 'Last character erased' };
     }
-    if (label === 'space') return this.checkWord();
+    if (label === 'space') {
+      // An empty submission is not an attempt (e.g. the agent is still holding 'space' after the last result).
+      if (!this.letters.length) return { kind: 'ignored', message: 'Nothing to submit yet' };
+      return this.checkWord();
+    }
     this.letters.push(label);
     if (this.letters.length > this.cfg.max_word_len) {
       return { kind: 'decided', message: 'Too long', decision: this.decide(false, 'word too long') };
@@ -87,7 +91,7 @@ export class SafeHouseLock {
     const agent = this.cfg.registry.find((a) => a.safe_word_sha256 === hash);
     const decision = agent
       ? this.decide(true, 'safe word matched', agent.agent_id, agent.codename)
-      : this.decide(false, word ? 'word not in registry' : 'empty word');
+      : this.decide(false, 'word not in registry');
     return { kind: 'decided', message: agent ? 'Access granted' : 'Access denied', decision };
   }
 

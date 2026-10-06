@@ -78,6 +78,7 @@ export default function DoorApp() {
   const phaseRef = useRef<FieldPhase>('input');
   const busyRef = useRef(false);
   const lastProgressRef = useRef(Date.now());
+  const lastSeenRef = useRef<string | null>(null); // confident label currently in front of the camera
   const settingsRef = useRef({ mode, mirrorCapture });
   settingsRef.current = { mode, mirrorCapture };
 
@@ -183,7 +184,7 @@ export default function DoorApp() {
     setStars(0);
     setUnclear(0);
     setLastAction(null);
-    stabRef.current.reset();
+    stabRef.current.rearm(lastSeenRef.current); // a sign still held from the last attempt must change first
     lastProgressRef.current = Date.now();
     if (lock.lockedOut) {
       setPhaseBoth('locked');
@@ -238,7 +239,8 @@ export default function DoorApp() {
             setMessage({ text: out.message, tone: 'warn' });
             break;
           case 'ignored':
-            if (settingsRef.current.mode === 'manual') setMessage({ text: 'No hand seen — try again', tone: 'info' });
+            if (label !== 'nothing') setMessage({ text: out.message, tone: 'info' });
+            else if (settingsRef.current.mode === 'manual') setMessage({ text: 'No hand seen — try again', tone: 'info' });
             break;
           case 'decided':
             if (out.decision) showDecision(out.decision);
@@ -286,6 +288,7 @@ export default function DoorApp() {
             const r = await classifyFrame();
             if (r && alive) {
               if (settingsRef.current.mode === 'auto') {
+                lastSeenRef.current = r.conf >= cfg.threshold ? r.label : null;
                 const u = stabRef.current.push(r.label, r.conf, cfg.threshold);
                 setHud({ ...r, progress: u.progress, candidate: u.candidate });
                 if (u.accepted) await applySign(u.accepted, r.conf);
