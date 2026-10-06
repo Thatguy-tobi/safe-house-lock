@@ -136,7 +136,6 @@ export default function DoorApp() {
     if (!lockRef.current) initLock(await makeDemoConfig());
     setPredictorName('keyboard simulator');
     setSimulator(true);
-    setDebug(true);
     setStatus('ready');
     setMessage({ text: 'Simulator: type letters, Backspace = del, Enter = space', tone: 'info' });
   };
@@ -157,6 +156,7 @@ export default function DoorApp() {
     } catch (err) {
       setCamera('error');
       setCameraError(String(err));
+      setMessage({ text: 'Camera unavailable — allow camera access and press Retry', tone: 'warn' });
     }
   }, []);
 
@@ -320,13 +320,19 @@ export default function DoorApp() {
   // ---------------------------------------------------------------- keyboard simulator (testing only)
   useEffect(() => {
     if (!simulator) return;
+    let queue = Promise.resolve(); // process fast key presses one after another, like signs
+    const send = (label: string, conf: number) => {
+      queue = queue.then(() => applySign(label, conf));
+    };
     const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement)?.tagName === 'INPUT' || (e.target as HTMLElement)?.tagName === 'SELECT') return;
-      if (/^[a-zA-Z]$/.test(e.key)) applySign(e.key.toUpperCase(), 0.99);
-      else if (e.key === 'Backspace') applySign('del', 0.99);
-      else if (e.key === 'Enter') applySign('space', 0.99);
-      else if (e.key === 'Escape') applySign('nothing', 0.99);
-      else if (e.key === '?') applySign('A', 0.3);
+      const t = e.target as HTMLElement | null;
+      const typing = t?.tagName === 'SELECT' || (t?.tagName === 'INPUT' && !['checkbox', 'range'].includes((t as HTMLInputElement).type));
+      if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (/^[a-zA-Z]$/.test(e.key)) send(e.key.toUpperCase(), 0.99);
+      else if (e.key === 'Backspace') send('del', 0.99);
+      else if (e.key === 'Enter') send('space', 0.99);
+      else if (e.key === 'Escape') send('nothing', 0.99);
+      else if (e.key === '?' || e.key === '1') send('A', 0.3);
       else return;
       e.preventDefault();
     };
@@ -433,7 +439,7 @@ export default function DoorApp() {
           </label>
           <label className="check">
             <input type="checkbox" checked={simulator} onChange={(e) => setSimulator(e.target.checked)} />
-            Keyboard simulator (A–Z, Backspace = del, Enter = space, Esc = nothing, ? = unclear)
+            Keyboard simulator (A–Z, Backspace = del, Enter = space, Esc = nothing, 1 = unclear)
           </label>
         </section>
       )}
