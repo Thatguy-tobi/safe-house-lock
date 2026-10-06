@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "safe-lock-door", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "safe-lock-door", "run", "dev"], "port": 3000 }
+  ]
+}
