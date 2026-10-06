@@ -1,7 +1,7 @@
 """Fallback predictor, only needed if the ONNX export failed.
 
     pip install tensorflow pillow numpy
-    python server/predict_server.py path/to/mobilenetv2_finetuned.keras
+    python server/predict_server.py path/to/mobilenetv2_finetuned_v2.keras
 
 The Next.js app uses this automatically when public/model/model.onnx is missing
 (it still needs public/model/lock_config.json). Listens on http://localhost:8000.

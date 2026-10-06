@@ -28,14 +28,22 @@ export class SafeHouseLock {
   failedStreak = 0;
   lockedOut = false;
   private confidences: number[] = [];
+  private thr: number;
 
   constructor(
     private cfg: LockConfig,
     private onEntry: (entry: LogEntry) => void = () => {},
-  ) {}
+  ) {
+    this.thr = cfg.threshold;
+  }
 
   get threshold() {
-    return this.cfg.threshold;
+    return this.thr;
+  }
+
+  /** Demo setting: change the confidence threshold (lower = fewer re-signs, but less secure). */
+  setThreshold(t: number) {
+    this.thr = t;
   }
 
   /** Process one recognised sign. */
@@ -44,7 +52,7 @@ export class SafeHouseLock {
       return { kind: 'decided', message: 'Lockout active', decision: this.decide(false, 'lockout active - attempt refused', '', '', false) };
     }
     if (label === 'nothing') return { kind: 'ignored', message: 'No hand in view' };
-    if (conf < this.cfg.threshold) {
+    if (conf < this.thr) {
       this.unclear += 1;
       if (this.unclear >= this.cfg.max_unclear) {
         return { kind: 'decided', message: 'Too many unclear signs', decision: this.decide(false, `too many unclear signs (${this.unclear})`) };

@@ -32,6 +32,7 @@ Settings (⚙ button):
 - **Mode**: *Continuous* (hold each sign) or *Manual* (press **Capture sign** for each letter). Manual is more forgiving if recognition is shaky.
 - **Hold frames**: how long a sign must be held (default 6 ≈ 0.7 s).
 - **Mirror capture**: for a left-handed signer.
+- **Confidence threshold τ**: starts at the value exported by the notebook. You can lower it for the demo (the chip turns amber and says "lowered for demo"); lower means fewer "sign again" prompts but misread letters get through more easily — a good point to explain in the security part of the presentation.
 - **Presenter view**: shows the recognised letter and top-3 probabilities. Useful when presenting, but never on a real door.
 - **Keyboard simulator**: test without the camera. A–Z = letters, Backspace = `del`, Enter = `space`, Esc = `nothing`, `1` = unclear sign.
 
@@ -55,7 +56,7 @@ No model yet? The start screen has a **"Try the interface with the keyboard simu
 
 ```bash
 pip install tensorflow pillow numpy
-python server/predict_server.py path/to/mobilenetv2_finetuned.keras
+python server/predict_server.py path/to/mobilenetv2_finetuned_v2.keras
 ```
 
 Keep `lock_config.json` in `public/model/` but leave out `model.onnx`. The app then sends frames to `http://localhost:8000`.

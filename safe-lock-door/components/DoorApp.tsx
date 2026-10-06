@@ -60,6 +60,7 @@ export default function DoorApp() {
   const [debug, setDebug] = useState(false);
   const [simulator, setSimulator] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [tau, setTau] = useState<number | null>(null); // demo override of the exported threshold
 
   const [stars, setStars] = useState(0);
   const [lastAction, setLastAction] = useState<'add' | 'del' | null>(null);
@@ -79,8 +80,9 @@ export default function DoorApp() {
   const busyRef = useRef(false);
   const lastProgressRef = useRef(Date.now());
   const lastSeenRef = useRef<string | null>(null); // confident label currently in front of the camera
-  const settingsRef = useRef({ mode, mirrorCapture });
-  settingsRef.current = { mode, mirrorCapture };
+  const threshold = tau ?? cfg?.threshold ?? 0.85;
+  const settingsRef = useRef({ mode, mirrorCapture, threshold });
+  settingsRef.current = { mode, mirrorCapture, threshold };
 
   const setPhaseBoth = (p: FieldPhase) => {
     phaseRef.current = p;
@@ -265,10 +267,12 @@ export default function DoorApp() {
     }
     const canvas = cropRef.current;
     const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
-    const s = Math.min(v.videoWidth, v.videoHeight);
+    const full = Math.min(v.videoWidth, v.videoHeight);
+    const m = full * 0.015; // same 1.5% edge trim as the notebook (BORDER_KEEP = 0.97)
+    const s = full - 2 * m;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (settingsRef.current.mirrorCapture) ctx.setTransform(-1, 0, 0, 1, size, 0);
-    ctx.drawImage(v, (v.videoWidth - s) / 2, (v.videoHeight - s) / 2, s, s, 0, 0, size, size);
+    ctx.drawImage(v, (v.videoWidth - full) / 2 + m, (v.videoHeight - full) / 2 + m, s, s, 0, 0, size, size);
     const probs = await predictor.predict(canvas);
     const ranked = Array.from(probs)
       .map((p, i) => ({ label: cfg.classes[i], p }))
@@ -288,8 +292,9 @@ export default function DoorApp() {
             const r = await classifyFrame();
             if (r && alive) {
               if (settingsRef.current.mode === 'auto') {
-                lastSeenRef.current = r.conf >= cfg.threshold ? r.label : null;
-                const u = stabRef.current.push(r.label, r.conf, cfg.threshold);
+                const thr = settingsRef.current.threshold;
+                lastSeenRef.current = r.conf >= thr ? r.label : null;
+                const u = stabRef.current.push(r.label, r.conf, thr);
                 setHud({ ...r, progress: u.progress, candidate: u.candidate });
                 if (u.accepted) await applySign(u.accepted, r.conf);
                 const lock = lockRef.current;
@@ -298,7 +303,7 @@ export default function DoorApp() {
                   if (entry) showDecision(entry);
                 }
               } else {
-                setHud({ ...r, progress: 0, candidate: r.conf >= cfg.threshold ? r.label : null });
+                setHud({ ...r, progress: 0, candidate: r.conf >= settingsRef.current.threshold ? r.label : null });
               }
             }
           } catch (err) {
@@ -391,7 +396,7 @@ export default function DoorApp() {
     );
   }
 
-  const threshold = cfg?.threshold ?? 0.85;
+  const tauLowered = cfg != null && threshold < cfg.threshold - 1e-9;
   const lockedOut = phase === 'locked';
   const ringTone = !hud ? 'idle' : hud.conf < threshold ? 'low' : hud.candidate === 'nothing' ? 'idle' : 'good';
 
@@ -410,7 +415,7 @@ export default function DoorApp() {
           <span className={`chip ${camera === 'on' ? 'on' : camera === 'error' ? 'bad' : ''}`}>
             Camera · {simulator && camera !== 'on' ? 'not used' : camera}
           </span>
-          <span className="chip">τ · {threshold.toFixed(2)}</span>
+          <span className={`chip ${tauLowered ? 'warn' : ''}`}>τ · {threshold.toFixed(2)}{tauLowered ? ' (lowered for demo)' : ''}</span>
           <span className={`chip ${lockedOut ? 'bad' : 'on'}`}>{lockedOut ? 'Locked down' : 'Armed'}</span>
           {cfg?.demo && <span className="chip warn">Demo registry</span>}
           <button className="icon-btn" onClick={() => setShowSettings((s) => !s)} aria-label="Settings">
@@ -431,6 +436,14 @@ export default function DoorApp() {
           <label>
             Hold frames <span className="muted">({holdFrames} ≈ {((holdFrames * FRAME_INTERVAL_MS) / 1000).toFixed(1)}s)</span>
             <input type="range" min={3} max={12} value={holdFrames} onChange={(e) => setHoldFrames(+e.target.value)} />
+          </label>
+          <label>
+            Confidence threshold τ <span className="muted">({threshold.toFixed(2)}; exported {cfg?.threshold.toFixed(2) ?? '—'})</span>
+            <input
+              type="range" min={0.5} max={0.99} step={0.01} value={threshold}
+              onChange={(e) => { const t = +e.target.value; setTau(t); lockRef.current?.setThreshold(t); stabRef.current.reset(); }}
+            />
+            <span className="muted small">Lower = fewer "sign again" prompts, but misread letters get through more easily.</span>
           </label>
           <label className="check">
             <input type="checkbox" checked={mirrorCapture} onChange={(e) => setMirrorCapture(e.target.checked)} />
