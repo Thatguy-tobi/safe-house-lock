@@ -34,8 +34,8 @@ In both experiments a CNN trained from scratch beat a fine-tuned MobileNetV2.
 |---|---|
 | `safe_lock_technical_SUBMIT.ipynb` | Main notebook with outputs: exploration, models, evaluation, lock, scenarios |
 | `safe_lock_simple_RESULTS.ipynb` | The same work explained in plain English |
-| `safe_lock_combined.ipynb` | Follow-up experiment: training on many signers |
-| `safe_lock_technical.ipynb`, `safe_lock_simple.ipynb` | The same notebooks without outputs |
+| `safe_lock_combined_RESULTS.ipynb` | Follow-up experiment with outputs: training on many signers |
+| `safe_lock_technical.ipynb`, `safe_lock_simple.ipynb`, `safe_lock_combined.ipynb` | The same notebooks without outputs |
 | `safe-lock-door/` | Next.js front end running the model in the browser (ONNX) |
 | `sign_reference/` | Two example images per sign |
 | `Safe House Lock - Presentation*.pptx` | Slides, before and after the follow-up experiment |
